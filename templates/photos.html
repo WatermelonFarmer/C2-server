@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C2 Server - Photos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+        }
+        
+        body {
+            background: #f5f5f5;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 1rem 2rem;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .nav-brand {
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+        
+        .nav-links a:hover, .nav-links a.active {
+            background: rgba(255,255,255,0.2);
+        }
+        
+        .nav-links a.active {
+            background: rgba(255,255,255,0.3);
+            font-weight: bold;
+        }
+        
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 5px;
+            color: white;
+            text-decoration: none;
+        }
+        
+        .container {
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        
+        .page-header h1 {
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .stats-card {
+            background: white;
+            padding: 1rem 2rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 2rem;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .filter-bar {
+            background: white;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .filter-select {
+            padding: 0.5rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 1rem;
+            min-width: 150px;
+        }
+        
+        .refresh-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 0.5rem 1.5rem;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .view-toggle {
+            display: flex;
+            gap: 5px;
+            margin-left: auto;
+        }
+        
+        .toggle-btn {
+            padding: 0.5rem 1rem;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .toggle-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .photos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 2rem;
+        }
+        
+        .photo-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+        
+        .photo-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+        
+        .photo-image {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 3rem;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .photo-image::before {
+            content: "📸";
+            opacity: 0.8;
+        }
+        
+        .photo-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .photo-card:hover .photo-overlay {
+            opacity: 1;
+        }
+        
+        .photo-info {
+            padding: 1rem;
+        }
+        
+        .photo-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: #666;
+        }
+        
+        .device-tag {
+            background: #e9ecef;
+            padding: 0.25rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+        
+        .photo-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .action-btn {
+            flex: 1;
+            padding: 0.5rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+        
+        .view-btn {
+            background: #667eea;
+            color: white;
+        }
+        
+        .download-btn {
+            background: #28a745;
+            color: white;
+        }
+        
+        .photos-list {
+            display: none;
+        }
+        
+        .photos-list.active {
+            display: block;
+        }
+        
+        .list-item {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .list-thumb {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+        }
+        
+        .list-details {
+            flex: 1;
+        }
+        
+        .list-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            max-width: 90%;
+            max-height: 90%;
+        }
+        
+        .modal-image {
+            width: 100%;
+            height: auto;
+            border-radius: 5px;
+        }
+        
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            color: white;
+            font-size: 40px;
+            cursor: pointer;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 3rem;
+            background: white;
+            border-radius: 10px;
+            color: #999;
+        }
+        
+        .no-data h3 {
+            margin: 1rem 0;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span>🎯 C2 CONTROL</span>
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard">Dashboard</a>
+            <a href="/keylogs">Keylogs</a>
+            <a href="/locations">Locations</a>
+            <a href="/photos" class="active">Photos</a>
+        </div>
+        <a href="/logout" class="logout-btn">Logout</a>
+    </nav>
+    
+    <div class="container">
+        <div class="page-header">
+            <h1>
+                <span>📸 Photo Intelligence</span>
+            </h1>
+            <div class="stats-card">
+                <div class="stat-item">
+                    <div class="stat-label">Total Photos</div>
+                    <div class="stat-value">{{ photos|length if photos else 0 }}</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Devices</div>
+                    <div class="stat-value">{{ photos|map(attribute='device_id')|unique|list|length if photos else 0 }}</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Last Capture</div>
+                    <div class="stat-value">
+                        {% if photos %}
+                            {{ photos[0].timestamp[:10] if photos else 'N/A' }}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="filter-bar">
+            <select class="filter-select" id="deviceFilter" onchange="filterPhotos()">
+                <option value="all">All Devices</option>
+                {% if photos %}
+                    {% for device_id in photos|map(attribute='device_id')|unique %}
+                    <option value="{{ device_id }}">Device {{ device_id[:8] }}...</option>
+                    {% endfor %}
+                {% endif %}
+            </select>
+            <select class="filter-select" id="cameraFilter" onchange="filterPhotos()">
+                <option value="all">All Cameras</option>
+                <option value="front">Front Camera</option>
+                <option value="back">Back Camera</option>
+            </select>
+            <select class="filter-select" id="dateFilter" onchange="filterPhotos()">
+                <option value="all">All Time</option>
+                <option value="today">Today</option>
+                <option value="week">This Week</option>
+                <option value="month">This Month</option>
+            </select>
+            <button class="refresh-btn" onclick="location.reload()">
+                🔄 Refresh
+            </button>
+            <div class="view-toggle">
+                <button class="toggle-btn active" onclick="toggleView('grid')">🔲 Grid</button>
+                <button class="toggle-btn" onclick="toggleView('list')">📋 List</button>
+            </div>
+        </div>
+        
+        <!-- Grid View -->
+        <div id="gridView" class="photos-grid">
+            {% if photos %}
+                {% for photo in photos %}
+                <div class="photo-card" data-device="{{ photo.device_id }}" data-camera="{{ photo.camera }}" data-timestamp="{{ photo.timestamp }}">
+                    <div class="photo-image" onclick="openModal('{{ photo.url }}')">
+                        <div class="photo-overlay">
+                            <span style="color: white; font-size: 1rem;">Click to enlarge</span>
+                        </div>
+                    </div>
+                    <div class="photo-info">
+                        <div class="photo-meta">
+                            <span class="device-tag">{{ photo.device_name }}</span>
+                            <span>{{ photo.timestamp[:10] }}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; font-size: 0.9rem; color: #666;">
+                            <span>📷 {{ photo.camera }}</span>
+                            <span>📦 {{ photo.size }}</span>
+                        </div>
+                        <div class="photo-actions">
+                            <button class="action-btn view-btn" onclick="openModal('{{ photo.url }}')">
+                                👁️ View
+                            </button>
+                            <button class="action-btn download-btn" onclick="downloadPhoto('{{ photo.url }}')">
+                                ⬇️ Download
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+        
+        <!-- List View -->
+        <div id="listView" class="photos-list">
+            {% if photos %}
+                {% for photo in photos %}
+                <div class="list-item" data-device="{{ photo.device_id }}" data-camera="{{ photo.camera }}" data-timestamp="{{ photo.timestamp }}">
+                    <div class="list-thumb">📸</div>
+                    <div class="list-details">
+                        <div style="font-weight: bold;">{{ photo.device_name }}</div>
+                        <div style="font-size: 0.9rem; color: #666;">
+                            {{ photo.timestamp }} | {{ photo.camera }} camera | {{ photo.size }}
+                        </div>
+                    </div>
+                    <div class="list-actions">
+                        <button class="action-btn view-btn" onclick="openModal('{{ photo.url }}')">View</button>
+                        <button class="action-btn download-btn" onclick="downloadPhoto('{{ photo.url }}')">Download</button>
+                    </div>
+                </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+        
+        {% if not photos %}
+        <div class="no-data">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">📸</div>
+            <h3>No Photos Available</h3>
+            <p>Send 'take_photo' commands to capture images</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Modal for image viewing -->
+    <div id="imageModal" class="modal" onclick="closeModal()">
+        <span class="close-modal">&times;</span>
+        <img class="modal-content" id="modalImage">
+    </div>
+    
+    <script>
+        let currentView = 'grid';
+        
+        function toggleView(view) {
+            currentView = view;
+            const gridView = document.getElementById('gridView');
+            const listView = document.getElementById('listView');
+            const toggleBtns = document.querySelectorAll('.toggle-btn');
+            
+            if (view === 'grid') {
+                gridView.style.display = 'grid';
+                listView.style.display = 'none';
+                toggleBtns[0].classList.add('active');
+                toggleBtns[1].classList.remove('active');
+            } else {
+                gridView.style.display = 'none';
+                listView.style.display = 'block';
+                toggleBtns[0].classList.remove('active');
+                toggleBtns[1].classList.add('active');
+            }
+        }
+        
+        function filterPhotos() {
+            const deviceFilter = document.getElementById('deviceFilter').value;
+            const cameraFilter = document.getElementById('cameraFilter').value;
+            const dateFilter = document.getElementById('dateFilter').value;
+            
+            // Filter grid items
+            const gridItems = document.querySelectorAll('#gridView .photo-card');
+            const listItems = document.querySelectorAll('#listView .list-item');
+            
+            const now = new Date();
+            
+            function matchesFilters(element) {
+                const deviceId = element.dataset.device;
+                const camera = element.dataset.camera;
+                const timestamp = new Date(element.dataset.timestamp);
+                
+                let matchesDevice = deviceFilter === 'all' || deviceId === deviceFilter;
+                let matchesCamera = cameraFilter === 'all' || camera === cameraFilter;
+                
+                let matchesDate = true;
+                if (dateFilter === 'today') {
+                    matchesDate = timestamp.toDateString() === now.toDateString();
+                } else if (dateFilter === 'week') {
+                    const weekAgo = new Date(now.setDate(now.getDate() - 7));
+                    matchesDate = timestamp >= weekAgo;
+                } else if (dateFilter === 'month') {
+                    const monthAgo = new Date(now.setMonth(now.getMonth() - 1));
+                    matchesDate = timestamp >= monthAgo;
+                }
+                
+                return matchesDevice && matchesCamera && matchesDate;
+            }
+            
+            gridItems.forEach(item => {
+                item.style.display = matchesFilters(item) ? 'block' : 'none';
+            });
+            
+            listItems.forEach(item => {
+                item.style.display = matchesFilters(item) ? 'flex' : 'none';
+            });
+        }
+        
+        function openModal(imageUrl) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImage');
+            modal.classList.add('active');
+            modalImg.src = imageUrl || 'https://via.placeholder.com/800x600?text=Photo+Preview';
+        }
+        
+        function closeModal() {
+            document.getElementById('imageModal').classList.remove('active');
+        }
+        
+        function downloadPhoto(imageUrl) {
+            // Create a temporary link and click it
+            const link = document.createElement('a');
+            link.href = imageUrl || 'https://via.placeholder.com/800x600?text=Photo+Preview';
+            link.download = 'photo_' + new Date().getTime() + '.jpg';
+            link.click();
+        }
+        
+        // Close modal with Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>
